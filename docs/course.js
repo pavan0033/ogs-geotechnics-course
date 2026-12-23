@@ -108,12 +108,11 @@ const actions=(id,small=false)=>{
  <details><summary>Mechanics implementation</summary><div class="filelist">${m.implementation.map(p=>link(p)).join('')}</div></details>
  ${small?'':'<p class="fine">GitLab project 850 · members only. Clone the repository to keep relative paths intact. Run the notebook in the course kernel.</p>'}</div>`
 };
-const unitsHint=k=>/angle/i.test(k)?'°':/poisson|ratio|exponent|shape|failure|ocr|index|frictionparameter|dilatancyparameter|initialised/i.test(k)?'1':/density/i.test(k)?'kg/m³':/modulus|stiffnessreference|modulusreference|cohesion|strength|pressure|tensioncutoff/i.test(k)?'Pa':'project units';
 const kv=items=>table(['Input','Assigned value'],items.map(row=>row.map(esc)));
 const group=(title,rows,open=false)=>rows?.length?`<details class="values"${open?' open':''}><summary>${esc(title)} · ${rows.length}</summary>${kv(rows)}</details>`:'';
 function mats(m){
  return m.materials.map(([id,k,drain,props])=>`<div class="material-id"><h4>Material ${esc(id)} · ${laws[k]?`<a href="#materials/${k}">${esc(laws[k].title)}</a>`:esc(k)}${drain?' · '+esc(drain):''}</h4>
- ${laws[k]?modelLink(k):''}${props.length?table(['Property or state','Input','SI guide'],props.map(([n,v])=>[esc(n),esc(v),unitsHint(n)])):''}</div>`).join('')
+ ${laws[k]?modelLink(k):''}${props.length?propertyTable(k,props):''}</div>`).join('')
 }
 function pxNote(id){
  const detail=plan(id).px;
@@ -122,7 +121,7 @@ function pxNote(id){
  const fresh=book.measured[id];
  return `<div class="comparison"><p class="eyebrow">PLAXIS · ${esc(kind)}</p><h3>${esc(what)}</h3><p>${esc(desc)}</p>
  ${fresh?`<p><b>Wheel check</b> · ${esc(fresh)}</p>`:''}
- ${kind==='Stations'?'<p>Use the notebook to sample the OGS field at the archived soil nodes. Subtract the specified reference state before converting to mm. Inspect each station and its signed difference.</p>':''}
+ ${kind==='Stations'?'<p>Use the notebook to sample the OGS field at the archived soil nodes. Subtract the specified reference state before converting to mm. Inspect each station and its signed difference.</p>'+stationEquation():''}
  <a href="#plaxis">See all comparisons</a></div>`
 }
 function explain(id,short=false){
@@ -151,15 +150,13 @@ function explain(id,short=false){
  ${group('Solvers, tolerances and curves',m.solve)}${group('Recorded fields and output',m.out)}
  ${title(6,'Interpret the result')}
  <p>${esc(z.focus)} ${m.steps.some(x=>/checkpoint/.test(x[3]))?'Keep each working copy separate. The checkpoint is written beside the project. Compare the first resumed step with the uninterrupted run.':''}</p>
+ ${id==='B134'?strengthLimit():''}
  ${id==='B155'?arcLesson():id==='B156'?crestPlot():''}${pxNote(id)}
  ${short?'':(v?film(v):'')}
  </div>`
 }
 function arcLesson(){
- return block('Follow the limiting load',`<p>Initialise at zero traction. Increase confinement to 100 kPa and shear to 70 kPa. Save the working checkpoint. During Safety, let the strength factor F become an additional unknown alongside displacement. The displacement constraint controls the step size as increments of F approach zero.</p>
- <div class="equation">Δuᵀ W Δu + wF (ΔF)² = Δs²</div>
- <p>The displacement option uses zero weight on ΔF. For the spherical option the factor contributes to the length. The 2D reference uses c = 50 kPa, φ = 30° and ψ = 10°. At tangency of the Mohr circle with the reduced envelope,</p>
- <div class="equation">F = √{[(100 tan 30° + 50)/70]² − tan² 30°} = 1.42667751</div>
+ return block('Follow the limiting load',`${arcConstraint()}
  <p>41 accepted steps, zero rejected. The wheel returned 1.42667750828. The ordinary search bracket contains this value. This comparison checks the uniform plane-strain problem. Next, open ${jump('B156','the slope on a shared mesh')} and inspect the deformation mechanism. Verify mesh sensitivity before using any limiting load.</p>
  <p>Read the <a href="${sourceURL}merge_requests/22">merged implementation</a> and ${link('Tests/Python/test_arclength_safety.py','continuation and restart tests')}. Use serial Eigen with Mohr–Coulomb or its Rankine variant for this exercise.</p>`);
 }
@@ -168,24 +165,12 @@ function plaxis(){
  return section('PLAXIS comparisons','Choose the quantity first. Match the loading stage, stress convention, drainage assumptions and displacement datum before comparing numbers.','Independent calculations')+`<div class="wrap page twocol"><aside class="side"><h3>Comparison basis</h3>${grouped.map((k,i)=>`<a class="minor" href="#plaxis/${i}">${k} · ${visible.filter(z=>plan(z.id).px?.[0]===k).length}</a>`).join('')}<p class="fine">Project members can run OGS using the wheel and OGSTools. The PLAXIS results were recorded separately. Running PLAXIS itself requires a licensed installation.</p>${btn('#installation','Installation','terminal')}</aside>
  <article class="article"><h2>Read the evidence</h2><p>Station notebooks calculate fresh OGS displacement differences against archived PLAXIS results. Reported values and Safety indicators retain the original comparison basis. Field studies use matched transects, bolt profiles or reported results. Where only published curves are available, the notebook checks the recorded errors against the original reading bounds.</p>
  ${notes('A rejected step, the last accepted OGS factor and a saved PLAXIS peak are different observations. Compare deformation patterns and strength histories before reporting a factor of safety.')}
+ <h2>Station differences</h2>${stationEquation()}
  <h2>Read the slope response</h2>${crestPlot()}<p>${jump('B156','Open the slope calculation')} · ${jump('B155','Check the analytical limit')}</p>
  ${grouped.map((kind,i)=>`<section class="block" id="px${i}"><h2>${kind}</h2>${visible.filter(z=>plan(z.id).px?.[0]===kind).map(z=>`<details><summary><span class="codeid">${z.id}</span> ${esc(z.title)}</summary><h3>${esc(plan(z.id).px[1])}</h3><p>${esc(plan(z.id).px[2])}</p>${book.measured[z.id]?`<p>${esc(book.measured[z.id])}</p>`:''}${jump(z.id,'Open step-by-step study')}${actions(z.id,true)}</details>`).join('')}</section>`).join('')}
  </article></div>`
 }
-function materials(k){
- const model=laws[k], ids=Object.keys(laws);
- const assigned=id=>visible.filter(z=>plan(z.id).materials.some(m=>m[1]===id));
- const symbol=`<p class="fine">OGS stresses are positive in tension. Here s is deviatoric stress, I₁ = tr σ, J₂ = s:s/2 and q = √(3J₂) unless a branch defines its own measure. Soil pressures and compressive principal magnitudes are positive in compression. Use effective stress for drained skeleton laws.</p>`;
- const detail=model?`<article class="article"><p class="topic">${esc(model.family)}</p><h2>${esc(model.title)}</h2><p class="intro">${esc(model.question)}</p>
- ${btn(pathURL('MaterialLib/SolidModels/MFront/'+k+'.mfront'),'Open '+k+'.mfront','file','primary')}
- ${symbol}
- ${[['Yield condition or elastic domain',model.yieldLaw],['Plastic potential or driving stress',model.potential],['Flow rule or stress update',model.flow],['Hardening and history',model.evolution],['Engineering check',model.lab]].map(([h,v],i)=>`<h3>${h}</h3><p class="${i===0?'lawbox':''}">${esc(v)}</p>`).join('')}
- ${book.parameters[k]?.length?block('Material input names',`<p>${book.parameters[k].map(p=>`<code>${esc(p)}</code>`).join(' · ')}</p><p class="fine">Consult the implementation for defaults, external state variables and modelling hypotheses.</p>`):''}
- ${assigned(k).length?block('Worked inputs',`<details><summary>Inspect ${assigned(k)[0].id} material values</summary>${mats(plan(assigned(k)[0].id))}</details>`+readingList(assigned(k))):notes('Source reference. No dedicated solver exercise is assigned to this variant. Check the process and material interface before using it.')}
- </article>`:`<article class="article"><h2>Choose a constitutive behaviour</h2><p>Each entry follows one MFront implementation. Start with the deformation mechanism, then check which parameters govern stiffness, strength and memory. The source catalogue includes behaviours for other OGS processes. The course wheel targets small deformation.</p>
- ${symbol}<div class="modelgrid">${ids.map(id=>`<a href="#materials/${id}"><small>${esc(laws[id].family)}</small><h3>${esc(laws[id].title)}</h3><p>${esc(laws[id].question)}</p><b>${assigned(id).length?assigned(id).length+' worked studies':'Implementation guide'}</b></a>`).join('')}</div></article>`;
- return section('Material library','Yield conditions, flow rules and state evolution in the development source.','28 MFront behaviours')+`<div class="wrap page twocol"><div class="side menulist lawmenu"><a class="${!model?'selected':''}" href="#materials">All models</a>${ids.map(id=>`<a class="${k===id?'selected':''}" href="#materials/${id}">${esc(laws[id].title)}</a>`).join('')}</div>${detail}</div>`
-}
+function materials(k){return materialPage(k)}
 function feature(z){
  const related=choices(z.cases),focus=related[0];
  return `<details id="${z.id}"><summary><span class="codeid">${z.id}</span>${esc(z.title)}</summary>
@@ -227,7 +212,7 @@ function crestPlot(){
  const path=book.crest.map(([u,f])=>[x(u).toFixed(2),y(f).toFixed(2)].join(',')).join(' ');
  const point=book.crest.reduce((a,b)=>Math.abs(a[0]-.30)<Math.abs(b[0]-.30)?a:b);
  const px=x(.32076),py=y(2.115892);
- return `<figure style="margin:1rem 0"><svg viewBox="0 0 585 283" style="width:100%;display:block" role="img" aria-label="Strength factor against additional crest movement. OGS rises to a plateau near 2.13. PLAXIS step 39 at 0.321 metres gives 2.116.">
+ return `${crestEquation()}<figure style="margin:1rem 0"><svg viewBox="0 0 585 283" style="width:100%;display:block" role="img" aria-label="Strength factor against additional crest movement. OGS rises to a plateau near 2.13. PLAXIS step 39 at 0.321 metres gives 2.116.">
  <g fill="#20364b" font-size="13"><text x="10" y="16" font-weight="600">Strength reduction factor</text>
  ${[1,1.3,1.6,1.9,2.2].map(f=>`<path d="M64 ${y(f)}h492" stroke="#d7e3ea"/><text x="50" y="${y(f)+5}" text-anchor="end">${f.toFixed(1)}</text>`).join('')}
  ${[0,.2,.4,.6,.8,1,1.2,1.4].map(u=>`<text x="${x(u)}" y="247" text-anchor="middle">${u.toFixed(1)}</text>`).join('')}
@@ -295,7 +280,7 @@ function installation(k){
  <h3>Create the environment</h3><p>Start in an empty working directory. Install Git, clone the development project and switch to the revision used for the notebook links. Use a fresh environment. The official <code>ogs</code> distribution shares the same launcher and Python import names.</p>
  ${ubuntu?'<p>Ubuntu 26.04 has a newer default interpreter. These commands provision CPython 3.12 for the course.</p>':''}
  ${code(commands[ubuntu?2:1])}
- <h3>Get the course projects</h3><p>The clone supplies the notebooks and meshes. Use the pinned revision from <a href="${sourceURL}merge_requests/23">the input migration</a> so that the projects match the member wheel. The solver itself comes from the member registry.</p>
+ <h3>Get the course projects</h3><p>The clone supplies the notebooks and meshes. Use the merged revision from <a href="${sourceURL}merge_requests/23">the input migration</a> so that the projects match the member wheel. The solver itself comes from the member registry.</p>
  ${code('git clone https://gitlab.opengeosys.org/pavan0033/ogs-geotechnics-dev.git\ncd ogs-geotechnics-dev\ngit switch --detach '+book.pin)}
  <h3>Install OGS and OGSTools</h3>${code(commands[3].replace('source .venv/bin/activate','source ../.venv/bin/activate'))}
  <p>Check that the banner contains <code>${book.version}</code>. Stop on a failed install. Calling the launcher in the active environment directly avoids invoking an older executable.</p>
@@ -315,7 +300,7 @@ function installation(k){
  <div class="buttons">${btn('#study/B076','First calculation · B076','terminal','primary')}${btn('#manuals','Read the manual')}</div></article></div>`
 }
 function column(){
- return block('Check the settlement',`<p>For a 10 m dry column with constrained lateral displacement, E = 30 MPa and ν = ⅓ give a constrained modulus of 45 MPa. Under a reversible surcharge, settlement s = qH/M. At the base the initial vertical stress is −180 kPa and the horizontal stress is −90 kPa.</p>
+ return block('Check the settlement',`${columnEquation()}
  <div class="experiment"><label for="load">Surcharge <strong id="loadval">10 kPa</strong></label><input id="load" type="range" min="0" max="10" value="10" step=".5">
  <p>Predicted settlement <output for="load" id="settle">2.22222 mm</output></p><span id="observed">The saved 10 kPa calculation gives 2.22222 mm.</span></div>
  <p>The slider evaluates the elastic formula. The two saved MFront calculations used 5 and 10 kPa. The load plateau is at 2 and 3. The surface movement returns to approximately zero at 4 and 5.</p>
@@ -325,7 +310,7 @@ function column(){
 function worked(id){
  const a=applications[id];
  if(!a)return id==='B076'?column():'';
- return block(a[4],`<p>${a[5]}</p>${table(a[7],a[8],a[6])}<p>${a[9]}</p>`)
+ return block(a[4],`<p>${a[5]}</p>${applicationEquation(id)}${table(a[7].map(c=>({'uₓ':tex('u_x'),'uᵧ':tex('u_y'),'−ΣFy (kN/m)':tex(T`-\sum F_y`)+' (kN/m)'})[c]||c),a[8],a[6])}<p>${a[9]}</p>`)
 }
 function projectInfo(z){
  const id=z.id,m=plan(id);
@@ -336,10 +321,11 @@ function evidence(z){
  const p=lab?.studies[z.id];
  if(z.id==='B120')return block('Execution record',notes(esc(z.note)));
  if(z.state!=='Completed')return block('Execution record',notes('<b>'+z.state+'.</b> '+esc(z.note))+'<p>This assignment has no completed course result. Treat earlier figures and comparisons as historical evidence.</p>');
- if(z.id==='B156')return block('Verified wheel result',notes('The full calculation saved 314 states with 313 accepted increments and 7 rejected trials. The 212 accepted Safety increments ended at F = 2.132394. Compare points at similar crest movement before interpreting the difference.'));
- if(z.id==='B155')return block('Verified wheel result',notes('The analytical limit and computed factor differ by less than 10⁻¹². No rejected step entered the saved path.'));
+ if(z.id==='B156')return block('Verified wheel result',notes('The full calculation saved 314 states with 313 accepted increments and 7 rejected trials. The 212 accepted Safety increments ended at '+tex('F=2.132394')+'. Compare points at similar crest movement before interpreting the difference.'));
+ if(z.id==='B155')return block('Verified wheel result',notes('The analytical limit and computed factor differ by less than '+tex('10^{-12}')+'. No rejected step entered the saved path.'));
  return block('December course calculation',`${z.note?notes(esc(z.note)):''}
  ${table(['Observation','Value'],[['Solver time',fmt(z.seconds)+' s'],['Saved states',z.frames],['Last coordinate',fmt(z.time)],...(z.steps==null?[]:[['Accepted / rejected steps',z.steps+' / '+z.reject]]),['Largest saved displacement norm',fmt(z.peak)+' at t = '+fmt(z.at)],['Final maximum norm',fmt(z.last)],['Version 0.9 peak',z.prior==null?'No matched reference':fmt(z.prior)]])}
+ <details><summary>How the displacement is measured</summary>${peakEquation()}</details>
  <p class="fine">Norms are in project units. A norm measured across the whole mesh can differ from a displacement at the point of engineering interest.</p>
  ${z.id==='B051'?notes('<strong>Open difference.</strong> The current and earlier peaks occur at different terminal states. The local subdivision limit was exhausted. See the <a href="#verification">verification record</a>.'):z.match==='True'?'<p>The saved peak and the end coordinate agree with the matched Version 0.9 record within the reporting tolerances.</p>':''}
  ${p?.fields?.length?`<details><summary>Final field summaries (${p.fields.length})</summary>${table(['Mesh','Field','Minimum','Maximum','Nonfinite'],p.fields.map(row=>row.map((v,k)=>k===2||k===3?fmt(Number(v)):esc(v))))}</details>`:''}`)
@@ -366,7 +352,8 @@ function verification(){
  <p>The numerical review includes open differences for ${jump('B040','the block facing')}, ${jump('B062','Hostun sand')}, ${jump('B051','the reinforced excavation')} and ${jump('B113','rapid drawdown')}. Read the measurement definition before interpreting the error.</p>
  <h2>Earlier qualification · 22 December 2026</h2><p>The historical review predates the new wheel and arc-length study. The 142 completed assignments used 133 distinct project paths. The review checked solver identity, successful completion and newly produced VTK displacement fields. Ten restart exercises also compared final displacements. The assignment status covers its selected input only.</p>
  <p>112 assignments had matching project hashes and earlier Version 0.9 measurements. The comparison used the largest nodal displacement norm across saved frames and the last output coordinate. Thirty completions have no matched comparison.</p>
- ${table(['Measure','Relative tolerance','Absolute tolerance'],[['Peak norm','10⁻⁶','10⁻¹¹'],['End coordinate','10⁻⁸','10⁻¹⁰']])}
+ ${peakEquation()}
+ ${table(['Measure','Relative tolerance','Absolute tolerance'],[['Peak norm',tex('10^{-6}'),tex('10^{-11}')],['End coordinate',tex('10^{-8}'),tex('10^{-10}')]])}
  ${notes('<b>Open difference · '+jump('B051')+'</b><br>The reinforced excavation reached 0.220506 at 5.616992 versus 0.286901 at 5.617187 previously. A local material update exhausted the subdivision limit. The calculation exited successfully, but the terminal response remains unresolved.')}
  ${summaryPage()}
  ${block('Unfinished and specialist assignments',`<p>Eight solver cells reached a time limit. Three historical failures were withheld. One input requires a linear solver absent from the course wheel. Open each assignment for its scope.</p>${readingList(lost)}`)}
@@ -423,8 +410,9 @@ function render(){
   $('.object img').alt=stress?'Vertical stress in MPa around the supported opening':'Displacement magnitude in mm around the supported opening';
   $('.legend').innerHTML=stress?'<span>0</span><i></i><span>−7.2</span>':'<span>31</span><i></i><span>0</span>'
  };
+ readingView(key,sub,pars);
  window.scrollTo(0,0);
- if(key==='plaxis'&&/^[0-3]$/.test(sub))requestAnimationFrame(()=>document.getElementById('px'+sub)?.scrollIntoView({block:'start'}));
+ if(!pars.has('section')&&key==='plaxis'&&/^[0-3]$/.test(sub))requestAnimationFrame(()=>document.getElementById('px'+sub)?.scrollIntoView({block:'start'}));
 }
 function search(){
  finder.innerHTML=`<div class="searchbar">${input('search','Find a topic, material or benchmark…','Search course')}<button aria-label="Close search">${icon('close')}</button></div><div id="matches"></div>`;
