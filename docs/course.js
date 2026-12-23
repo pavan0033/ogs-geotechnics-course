@@ -24,17 +24,29 @@ const ico={
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>'
 };
 function icon(k){return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ico[k]}</svg>`}
-const brand=`<a class="brand" href="#course"><img width="40" height="40" alt="" src="${base}mark.svg">OGS Geotechnics</a>`;
+const courseDate='<time datetime="2027-01-12">12 January 2027</time>';
+const venue='IFGT, TUBAF Freiberg';
+const institute='Institute of Geotechnical Engineering (IFGT)<br>TU Bergakademie Freiberg (TUBAF), Germany';
+const brand=`<a class="wordmark" href="#course" aria-label="Geotechnics with OpenGeoSys · Course home">
+ <img src="${base}logos/opengeosys.png" width="1156" height="202" alt="OpenGeoSys">
+ <span>Open-source multi-physics</span></a>`;
+const institutions=`<div class="institutions" role="group" aria-label="Course institutions and support">
+ <div class="wrap logos">
+  <img class="chair" alt="Lehrstuhl für Bodenmechanik und Grundbau" lang="de" src="${base}logos/chair.svg" width="416" height="164">
+  <img class="tubaf" alt="TU Bergakademie Freiberg" src="${base}logos/tubaf.png" width="2430" height="856">
+  <img class="ufz" alt="UFZ Helmholtz Centre for Environmental Research" src="${base}logos/ufz.png" width="3423" height="993">
+  <img class="humboldt" alt="Supported by the Alexander von Humboldt Foundation" src="${base}logos/humboldt.png" width="1800" height="848">
+ </div></div>`;
 const routes={course:'Course',installation:'Installation',features:'Features',materials:'Materials',benchmarks:'Benchmarks',verification:'Verification',manuals:'Manuals'};
 const tabs=Object.entries(routes).map(([k,t])=>`<a data-nav="${k}" href="#${k}">${t}</a>`).join('');
 const nav=$('#top');
 nav.innerHTML=`<div class="wrap bar">${brand}<nav aria-label="Course" id="nav">${tabs}</nav><div class="actions"><button id="find" aria-label="Search course">${icon('search')}<span>Search</span><kbd>/</kbd></button><button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav">${icon('menu')}</button></div></div>`;
-$('footer').innerHTML=`<div class="wrap foot"><div>${brand}<p>Institute of Geotechnical Engineering<br>TU Bergakademie Freiberg</p></div><div><b>Course</b><a href="#installation">Installation</a><a href="#manuals">Manuals and notebooks</a><a href="#verification">Verification record</a></div><div><b>Reference</b><a href="#features">Feature index</a><a href="#materials">Material library</a><a href="#benchmarks">All benchmarks</a></div></div><div class="wrap legal">Freiberg · January 2027 <span>${lab?'Participant edition':'Course overview'} · OGS Geotechnics 0.10</span></div>`;
+$('footer').innerHTML=`<div class="wrap foot"><div><a class="brand" href="#course">OGS Geotechnics</a><p>${institute}</p></div><div><b>Course</b><a href="#installation">Installation</a><a href="#manuals">Manuals and notebooks</a><a href="#verification">Verification record</a></div><div><b>Reference</b><a href="#features">Feature index</a><a href="#materials">Material library</a><a href="#benchmarks">All benchmarks</a></div></div><div class="wrap legal"><div>${courseDate} · ${venue}</div> <span>${lab?'Participant edition':'Course overview'} · OGS Geotechnics 0.10</span></div>`;
 const ids=s=>s.split(' ').filter(Boolean);
 const jump=(id,label=id)=>`<a class="studyid" href="#study/${id}" title="${esc(get(id)?.title)}">${esc(label)}</a>`;
 const tags=a=>`<div class="tags">${a.map(v=>jump(v)).join('')}</div>`;
 const notes=s=>`<aside class="note">${icon('info')}<div>${s}</div></aside>`;
-const date=`<div class="meta"><span>${icon('cal')}January 2027</span><span>${icon('pin')}Freiberg, Germany</span></div>`;
+const date=`<div class="meta"><span>${icon('cal')}${courseDate}</span><span>${icon('pin')}${venue}</span></div>`;
 const byline='Dr. Pavan Kumar Bhukya and Prof. Dr. Thomas Nagel';
 const btn=(to,label,ic='book',style='secondary')=>`<a class="btn ${style}" href="${to}">${icon(ic)}${label}</a>`;
 const code=s=>`<div class="codebox"><pre><code>${esc(s)}</code></pre><button data-copy title="Copy to clipboard" aria-label="Copy to clipboard">${icon('copy')}</button></div>`;
@@ -56,9 +68,10 @@ function home(){
  ${date}
  <div class="buttons">${btn('#installation','Get started','terminal','primary')}${btn(lab?man+'Course-Manual.pdf':'#manuals','Course manual')}</div></div>
  ${tunnel()}</div></div>
+ ${institutions}
  <div class="tint band"><section class="wrap"><div class="sectionhead"><h2>Engineering benchmarks</h2>${btn('#benchmarks','All 154 benchmarks','grid','quiet')}</div>
  <div class="gallery">${Object.keys(applications).map(cover).join('')}</div></section></div>
- <section class="wrap band flow"><div><p class="eyebrow">One day in Freiberg</p><h2>Course programme</h2><p>Begin with an initial stress field and follow the ground through excavation, reinforcement and strength reduction.</p><p><strong>${byline}</strong><br>Institute of Geotechnical Engineering<br>TU Bergakademie Freiberg</p>${btn('#manuals','Learning materials')}</div><div>${sessions.map(([t,d,refs],k)=>`<details ${k===0?'open':''}><summary>${t}</summary><p>${d}</p>${tags(ids(refs))}</details>`).join('')}</div></section>`
+ <section class="wrap band flow"><div><p class="eyebrow">${courseDate} · ${venue}</p><h2>Course programme</h2><p>Begin with an initial stress field and follow the ground through excavation, reinforcement and strength reduction.</p><p><strong>${byline}</strong><br>${institute}</p>${btn('#manuals','Learning materials')}</div><div>${sessions.map(([t,d,refs],k)=>`<details ${k===0?'open':''}><summary>${t}</summary><p>${d}</p>${tags(ids(refs))}</details>`).join('')}</div></section>`
 }
 const materialLinks=z=>z.materials.map(k=>`<a href="#materials/${k}">${esc(library[k][0])}</a>`).join(' · ');
 function readingList(arr){
@@ -225,6 +238,7 @@ function render(){
  const group=key==='study'?'benchmarks':key==='projects'?'manuals':key;
  const views={course:home,installation:()=>installation(sub),features:featurePage,materials:()=>materials(Object.hasOwn(library,sub)?sub:null),benchmarks:catalogue,study:()=>get(sub)?study(get(sub)):catalogue(),verification,manuals,projects:lab?projects:manuals};
  main.innerHTML=Object.hasOwn(views,key)?views[key]():home();
+ if(!$('.institutions',main))main.insertAdjacentHTML('beforeend',institutions);
  $$('[data-nav]').forEach(n=>{if(n.dataset.nav===group)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});
  document.title=key==='course'?'Geotechnics with OpenGeoSys · TU Bergakademie Freiberg':($('h1',main)?.textContent||'Course')+' · OGS Geotechnics';
  if($('#rows')){
