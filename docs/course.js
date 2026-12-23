@@ -190,7 +190,9 @@ function feature(z){
  const related=choices(z.cases),focus=related[0];
  return `<details id="${z.id}"><summary><span class="codeid">${z.id}</span>${esc(z.title)}</summary>
  <p>${esc(z.description)}</p><p><b>In the project.</b> ${esc(z.task)}</p><p>${esc(z.limits)}</p>
- ${tags(related)}${(book.drivers[z.id]||[]).map(p=>link(p)).join(' · ')}
+ ${tags(related)}
+ <p class="feature-impl"><b>Implementation</b><br>${book.drivers[z.id].filter(p=>!p.startsWith('Tests/')).map(p=>link(p)).join(' · ')}</p>
+ ${book.drivers[z.id].some(p=>p.startsWith('Tests/'))?`<p><b>Related tests</b><br>${book.drivers[z.id].filter(p=>p.startsWith('Tests/')).map(p=>link(p)).join(' · ')}</p>`:''}
  ${focus?`<h3>Worked project · ${jump(focus, get(focus).title)}</h3>${actions(focus,true)}<details class="featurewalk"><summary>Inputs and six steps for ${focus}</summary>${explain(focus)}</details>`:''}
  ${related.slice(1).map(id=>`<details><summary>${id} · ${esc(get(id).title)}</summary>${actions(id,true)}${jump(id,'Read the project walkthrough')}</details>`).join('')}</details>`
 }
