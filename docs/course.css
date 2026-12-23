@@ -227,7 +227,7 @@ dialog::backdrop{background:#102c40a6;backdrop-filter:blur(3px)}
  .hero-inner{padding:42px 0}
  .legend{left:98%}
 }
-@media(max-width:980px){
+@media(max-width:1100px){
  .bar{min-height:68px}
  .brand{font-size:1.3rem}
  #menu{display:flex;padding:7px}
@@ -347,7 +347,7 @@ dialog::backdrop{background:#102c40a6;backdrop-filter:blur(3px)}
 
 .hero .intro {text-wrap:balance}
 
-@media(max-width:980px){
+@media(max-width:1100px){
  .wordmark{width:162px}
  .wordmark span{font-size:5.25px}
 }
@@ -362,3 +362,45 @@ dialog::backdrop{background:#102c40a6;backdrop-filter:blur(3px)}
  .logos .ufz{width:min(100%,229px)}
  .logos .humboldt{width:min(94%,180px)}
 }
+
+nav{gap:clamp(14px,1.35vw,25px)}
+.bar{gap:18px}
+nav a,.actions{white-space:nowrap}
+.resource .buttons{margin:12px 0;gap:8px;align-items:stretch}
+.resource .btn{font-size:.96rem;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.side .resource .buttons{display:grid}
+.side .resource .btn{justify-content:flex-start}
+.resource summary{font-size:1rem}
+.filelist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:7px 16px;margin:12px 0 20px}
+.filelist a,.resource a,.article .source,#feature-list a{overflow-wrap:anywhere}
+.walk,.article,.twocol>*,.walk .material-id{min-width:0;max-width:100%}
+.walk h3{margin:34px 0 12px;line-height:1.28}
+.walk h3 .codeid{display:inline-block;margin-right:8px;font-size:.95rem;vertical-align:middle}
+.walk h4{font-size:1.08rem;margin-bottom:8px;color:var(--ink)}
+.walk td,.walk th{font-size:.96rem;overflow-wrap:anywhere;white-space:normal}
+.walk td:first-child{width:auto;min-width:98px}
+.walk td:nth-child(2){min-width:98px}
+.walk tr td{max-width:460px}
+.walk .tablewrap{margin:12px 0 23px}
+.walk details{padding-left:0}
+.walk details[open] summary{color:var(--teal)}
+.walk summary{font-size:1rem}
+.walk .fine,.featurewalk,.values{font-size:1rem}
+.walk .source{font-size:.95rem;display:inline}
+.material-id{border-left:2px solid #97bfbb;padding-left:18px}
+.lawmenu{font-size:.95rem}
+.lawmenu a{padding:8px 10px}
+.lawbox,.comparison{margin:16px 0 28px;background:#eff6f6;border-left:3px solid var(--teal);padding:17px 22px;overflow-wrap:anywhere}
+.comparison h3{margin-top:8px}
+.lecture{margin:24px 0 16px}
+.lecture video{width:100%;background:#102d45;display:block;aspect-ratio:16/9;object-fit:contain}
+.lecture figcaption{display:block;color:var(--muted);font-size:.96rem;line-height:1.5;margin:12px 0}
+.lecture figcaption b{display:block;margin-bottom:4px}
+.filmrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.filmrow .lecture{margin-top:6px}
+.teaching{border-bottom:1px solid var(--quiet)}
+section[id^="px"]{scroll-margin-top:96px}
+.lawmenu,.walk,.article,.page details{overflow-wrap:anywhere}
+@media(max-width:1100px){nav{gap:0}.bar{gap:13px}}
+@media(max-width:800px){.filmrow{grid-template-columns:1fr}.teaching .sectionhead{align-items:flex-start;flex-wrap:wrap;gap:16px}.walk td,.walk th{font-size:.9rem}.walk .material-id{padding-left:10px}.lawmenu{max-height:232px;overflow-y:auto}.lawbox{padding:15px}.walk h3{font-size:1.22rem}}
+@media print{video{display:none}}
